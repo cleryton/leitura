@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Validação de Curso</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <h2>✅ Validação de Curso</h2>
+        </div>
+        <div class="card-body">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'error' if category=='erro' else 'success' }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if certificados %}
+            <form method="post">
+                <label for="certificado_id">Selecione o certificado:</label>
+                <select name="certificado_id" id="certificado_id" required>
+                    {% for c in certificados %}
+                    <option value="{{ c.id }}">{{ c.id }} - {{ c.nome_participante or '?' }} - {{ c.curso or '?' }}</option>
+                    {% endfor %}
+                </select>
+                <label for="curso_esperado">Curso esperado:</label>
+                <input type="text" name="curso_esperado" id="curso_esperado" required placeholder="Ex: Python para Análise de Dados">
+                <button type="submit" class="btn btn-primary">Validar</button>
+            </form>
+            {% else %}
+            <p>Nenhum certificado processado ainda. <a href="/">Faça upload</a> primeiro.</p>
+            {% endif %}
+
+            {% if cert is defined %}
+            <div class="resultado-validacao">
+                <h3>Resultado da validação</h3>
+                <p><strong>Curso extraído:</strong> {{ cert.curso or '—' }}</p>
+                <p><strong>Curso esperado:</strong> {{ curso_esperado }}</p>
+                <p><strong>Similaridade:</strong> {{ similaridade }}%</p>
+                <div class="alert alert-{{ 'success' if compativel else 'error' }}">
+                    {% if compativel %}
+                        ✅ Compatível! O curso atende ao esperado.
+                    {% else %}
+                        ❌ Incompatível! O certificado não corresponde ao curso esperado.
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            <div class="botoes">
+                <a href="/" class="btn btn-primary">Novo upload</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

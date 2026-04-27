@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leitor de Certificados IA</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <h1>📄 Leitor de Certificados com IA</h1>
+        </div>
+        <div class="card-body">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="showTab('upload')">Upload</button>
+                <button class="tab-btn" onclick="showTab('lista')">Lista</button>
+                <button class="tab-btn" onclick="showTab('validar')">Validar</button>
+            </div>
+
+            <div id="upload-tab" class="tab-content active">
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="upload-area" onclick="document.getElementById('fileInput').click();">
+                        <label>📂 Clique para selecionar (PDF, PNG, JPG)</label>
+                        <input type="file" name="certificado" id="fileInput" accept=".png,.jpg,.jpeg,.pdf" required style="display:none;">
+                    </div>
+                    <button type="submit" class="btn btn-primary">🔍 Analisar com IA</button>
+                    <div id="upload-loading" style="display:none; margin-top:15px;">⏳ Processando...</div>
+                </form>
+                <div id="upload-result"></div>
+            </div>
+
+            <div id="lista-tab" class="tab-content">
+                <div id="lista-content">Carregando...</div>
+            </div>
+            <div id="ia-tab" class="tab-content">
+                <textarea id="perguntaInput" rows="3" placeholder="Faça uma pergunta..."></textarea>
+                <button id="askIaBtn" class="btn btn-primary">Perguntar à IA</button>
+                  <div id="iaResposta"></div>
+            </div>
+
+            <div id="validar-tab" class="tab-content">
+                <div id="validar-form">
+                    <label for="validar_certificado">Selecione o certificado:</label>
+                    <select id="validar_certificado"></select>
+                    <label for="curso_esperado">Curso esperado:</label>
+                    <input type="text" id="curso_esperado" placeholder="Ex: Python para Análise de Dados">
+                    <button id="validarBtn" class="btn btn-primary">Validar</button>
+                </div>
+                <div id="validar-result"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showTab(tab) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`${tab}-tab`).classList.add('active');
+        document.querySelector(`.tab-btn[onclick="showTab('${tab}')"]`).classList.add('active');
+        if (tab === 'lista') carregarLista();
+        if (tab === 'validar') carregarCertificadosParaValidar();
+    }
+
+    async function carregarLista() {
+        const div = document.getElementById('lista-content');
+        div.innerHTML = 'Carregando...';
+        try {
+            const res = await fetch('/api/certificados');
+            const certs = await res.json();
+            if (!certs.length) {
+                div.innerHTML = '<p>Nenhum certificado processado.</p>';
+                return;
+            }
+            let html = '<table><thead><tr><th>ID</th><th>Participante</th><th>Curso</th><th>Carga Horária</th><th>Data</th></tr></thead><tbody>';
+            for (const c of certs) {
+                html += `<tr>
+                    <td>${c.id}</td>
+                    <td>${c.nome_participante || '—'}</td>
+                    <td>${(c.curso || '').substring(0,50)}</td>
+                    <td>${c.carga_horaria || '—'}</td>
+                    <td>${c.data_processamento}</td>
+                </tr>`;
+            }
+            html += '</tbody></table>';
+            div.innerHTML = html;
+        } catch(err) {
+            div.innerHTML = '<div class="alert alert-error">Erro ao carregar lista</div>';
+        }
+    }
+
+    async function carregarCertificadosParaValidar() {
+        const select = document.getElementById('validar_certificado');
+        try {
+            const res = await fetch('/api/certificados');
+            const certs = await res.json();
+            select.innerHTML = '<option value="">Selecione...</option>';
+            for (const c of certs) {
+                select.innerHTML += `<option value="${c.id}">${c.id} - ${c.nome_participante || '?'} - ${(c.curso || '').substring(0,30)}</option>`;
+            }
+        } catch(err) {
+            select.innerHTML = '<option>Erro ao carregar</option>';
+        }
+    }
+
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fileInput = document.getElementById('fileInput');
+        if (!fileInput.files.length) {
+            alert('Selecione um arquivo');
+            return;
+        }
+        const formData = new FormData();
+        formData.append('certificado', fileInput.files[0]);
+        const loading = document.getElementById('upload-loading');
+        const resultDiv = document.getElementById('upload-result');
+        loading.style.display = 'block';
+        resultDiv.innerHTML = '';
+        try {
+            const res = await fetch('/api/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (res.ok) {
+                resultDiv.innerHTML = `<div class="alert alert-success">
+                    <strong>✅ Certificado processado!</strong><br>
+                    Participante: ${data.nome_participante || '—'}<br>
+                    Curso: ${data.curso || '—'}<br>
+                    Carga horária: ${data.carga_horaria || '—'}
+                </div>`;
+                fileInput.value = '';
+                if (document.getElementById('lista-tab').classList.contains('active')) carregarLista();
+                if (document.getElementById('validar-tab').classList.contains('active')) carregarCertificadosParaValidar();
+            } else {
+                resultDiv.innerHTML = `<div class="alert alert-error">Erro: ${data.erro}</div>`;
+            }
+        } catch(err) {
+            resultDiv.innerHTML = `<div class="alert alert-error">Erro de conexão</div>`;
+        } finally {
+            loading.style.display = 'none';
+        }
+    });
+
+    document.getElementById('validarBtn').addEventListener('click', async () => {
+        const certId = document.getElementById('validar_certificado').value;
+        const cursoEsperado = document.getElementById('curso_esperado').value;
+        if (!certId || !cursoEsperado) {
+            alert('Selecione um certificado e informe o curso esperado');
+            return;
+        }
+        const resultDiv = document.getElementById('validar-result');
+        resultDiv.innerHTML = 'Validando...';
+        try {
+            const res = await fetch('/api/validar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ certificado_id: parseInt(certId), curso_esperado: cursoEsperado })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                const compativel = data.compativel;
+                resultDiv.innerHTML = `
+                    <div class="resultado-validacao">
+                        <p><strong>Curso extraído:</strong> ${data.curso_extraido || '—'}</p>
+                        <p><strong>Curso esperado:</strong> ${data.curso_esperado}</p>
+                        <p><strong>Similaridade:</strong> ${data.similaridade}%</p>
+                        <div class="alert alert-${compativel ? 'success' : 'error'}">
+                            ${compativel ? '✅ Compatível! O certificado atende ao curso esperado.' : '❌ Incompatível! O curso não corresponde.'}
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `<div class="alert alert-error">Erro: ${data.erro}</div>`;
+            }
+        } catch(err) {
+            resultDiv.innerHTML = `<div class="alert alert-error">Erro de conexão</div>`;
+        }
+    });
+
+
+    carregarLista();
+    carregarCertificadosParaValidar();
+</script>
+</body>
+</html>

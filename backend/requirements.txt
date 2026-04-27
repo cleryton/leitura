@@ -1,0 +1,9 @@
+Flask
+Flask-SQLAlchemy
+Flask-CORS
+easyocr
+opencv-python-headless
+pdf2image
+Pillow
+rapidfuzz
+google-genai
