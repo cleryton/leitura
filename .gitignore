@@ -1,29 +1,33 @@
 venv/
 env/
 ENV/
-.env
-.env.local
-.env.*.local
-
 __pycache__/
 *.py[cod]
-*.so
 
-.vscode/
-.idea/
-*.swp
+.env
+.env.*
+*.key
+*.pem
 
-*.log
 *.db
 *.sqlite3
 instance/
-uploads/
 
-*.egg-info/
-dist/
-build/
+uploads/
+*.pdf
+*.png
+*.jpg
+*.jpeg
+
+*.log
 
 docker-volumes/
+volumes/
+
+*.pid
+.vscode/
+.idea/
+*.swp
 
 .DS_Store
 Thumbs.db
