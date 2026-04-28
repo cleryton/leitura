@@ -16,6 +16,16 @@ body {
     box-shadow: 0 10px 25px rgba(0,0,0,0.1);
     overflow: hidden;
 }
+textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 12px;
+    border: 1px solid #ccc;
+    font-family: inherit;
+    font-size: 1rem;
+    resize: vertical;
+}
 .card-header {
     background: var(--azul-principal);
     color: white;

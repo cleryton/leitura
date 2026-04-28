@@ -1,7 +1,7 @@
 import os
 import re
 import uuid
-from flask import Flask, request, jsonify, render_template, send_from_directory
+from flask import Flask, request, jsonify
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 from pdf2image import convert_from_path
@@ -10,14 +10,16 @@ from models import db, Certificado
 from rapidfuzz import fuzz
 import google.generativeai as genai
 
+# Chave da API Gemini – use variável de ambiente
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "AIzaSyBcAll9nOnSfSSnX5WJhguTjmDpC7IceJM")
 genai.configure(api_key=GEMINI_API_KEY)
 gemini_model = genai.GenerativeModel('gemini-1.5-flash')
-app = Flask(__name__, 
-            static_folder='../frontend/static',
-            template_folder='../frontend/templates')
+
+# Aplicação Flask sem templates/static (pois o frontend é separado)
+app = Flask(__name__)
 CORS(app)
 
+# Configurações
 basedir = os.path.abspath(os.path.dirname(__file__))
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(basedir, "instance", "certificados.db")}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
@@ -27,16 +29,18 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 os.makedirs(os.path.join(basedir, 'instance'), exist_ok=True)
 
+# Banco de dados
 db.init_app(app)
 with app.app_context():
     db.create_all()
     print("✅ Banco de dados SQLite criado/verificado")
 
+# EasyOCR
 print("🔄 Carregando EasyOCR...")
 reader = easyocr.Reader(['pt', 'en'], gpu=False)
 print("✅ EasyOCR pronto.")
 
-# ---------- Funções de extração (mesmas de antes) ----------
+# ------------------- Funções auxiliares -------------------
 def extrair_texto_pdf(caminho):
     imagens = convert_from_path(caminho, first_page=1, last_page=1)
     if not imagens:
@@ -82,7 +86,7 @@ def processar_arquivo(caminho):
         return None, "Texto insuficiente extraído."
     return extrair_campos(texto), texto
 
-# ---------- Rotas da API ----------
+# ------------------- Rotas da API -------------------
 @app.route('/api/upload', methods=['POST'])
 def upload():
     if 'certificado' not in request.files:
@@ -151,31 +155,15 @@ def validar():
     if not cert:
         return jsonify({'erro': 'Certificado não encontrado'}), 404
     curso_extraido = cert.curso or ""
-    sim = fuzz.ratio(curso_esperado.lower(), curso_extraido.lower())    compativel = sim >= 0.6
+    sim = fuzz.ratio(curso_esperado.lower(), curso_extraido.lower())
+    compativel = sim >= 60
     return jsonify({
         'id': cert.id,
         'curso_extraido': curso_extraido,
         'curso_esperado': curso_esperado,
-        'similaridade': round(sim * 100, 1),
+        'similaridade': round(sim, 1),
         'compativel': compativel
     })
 
-# ---------- Rotas para servir o frontend ----------
-@app.route('/')
-def index():
-    return render_template('index.html')
-
-@app.route('/resultado.html')
-def resultado():
-    return render_template('resultado.html')
-
-@app.route('/validar.html')
-def validar_page():
-    return render_template('validar.html')
-
-@app.route('/static/<path:filename>')
-def serve_static(filename):
-    return send_from_directory(app.static_folder, filename)
-
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=False)

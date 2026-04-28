@@ -24,7 +24,8 @@ services:
     build: ./backend
     container_name: leitor_backend
     environment:
-    - GEMINI_API_KEY=${AIzaSyBcAll9nOnSfSSnX5WJhguTjmDpC7IceJM}
+      # Use variável de ambiente para a chave (defina no .env)
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
       DATABASE_URL: postgresql://leitor_user:leitor_pass@db:5432/leitor_db
     ports:
       - "5000:5000"

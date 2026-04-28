@@ -1,14 +1,13 @@
 venv/
 env/
 ENV/
-.env/
+.env
+.env.local
+.env.*.local
 
 __pycache__/
 *.py[cod]
 *.so
-
-.env.local
-.env.*.local
 
 .vscode/
 .idea/
@@ -17,7 +16,14 @@ __pycache__/
 *.log
 *.db
 *.sqlite3
+instance/
+uploads/
 
 *.egg-info/
 dist/
 build/
+
+docker-volumes/
+
+.DS_Store
+Thumbs.db

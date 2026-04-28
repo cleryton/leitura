@@ -17,6 +17,7 @@
                 <button class="tab-btn active" onclick="showTab('upload')">Upload</button>
                 <button class="tab-btn" onclick="showTab('lista')">Lista</button>
                 <button class="tab-btn" onclick="showTab('validar')">Validar</button>
+                <button class="tab-btn" onclick="showTab('ia')">🤖 IA</button>
             </div>
 
             <div id="upload-tab" class="tab-content active">
@@ -34,11 +35,6 @@
             <div id="lista-tab" class="tab-content">
                 <div id="lista-content">Carregando...</div>
             </div>
-            <div id="ia-tab" class="tab-content">
-                <textarea id="perguntaInput" rows="3" placeholder="Faça uma pergunta..."></textarea>
-                <button id="askIaBtn" class="btn btn-primary">Perguntar à IA</button>
-                  <div id="iaResposta"></div>
-            </div>
 
             <div id="validar-tab" class="tab-content">
                 <div id="validar-form">
@@ -49,6 +45,12 @@
                     <button id="validarBtn" class="btn btn-primary">Validar</button>
                 </div>
                 <div id="validar-result"></div>
+            </div>
+
+            <div id="ia-tab" class="tab-content">
+                <textarea id="perguntaIa" rows="4" placeholder="Faça uma pergunta sobre certificados ou qualquer assunto..."></textarea>
+                <button id="btnPerguntar" class="btn btn-primary">Perguntar à IA</button>
+                <div id="respostaIa"></div>
             </div>
         </div>
     </div>
@@ -105,6 +107,30 @@
         }
     }
 
+    // IA: pergunta
+    document.getElementById('btnPerguntar').addEventListener('click', async () => {
+        const pergunta = document.getElementById('perguntaIa').value;
+        const respostaDiv = document.getElementById('respostaIa');
+        if (!pergunta.trim()) return;
+        respostaDiv.innerHTML = '🤔 Pensando...';
+        try {
+            const res = await fetch('/api/ia', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pergunta: pergunta })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                respostaDiv.innerHTML = `<div class="alert alert-success">🤖 ${data.resposta}</div>`;
+            } else {
+                respostaDiv.innerHTML = `<div class="alert alert-error">Erro: ${data.erro}</div>`;
+            }
+        } catch (err) {
+            respostaDiv.innerHTML = `<div class="alert alert-error">Erro de conexão com o servidor.</div>`;
+        }
+    });
+
+    // Upload
     document.getElementById('uploadForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const fileInput = document.getElementById('fileInput');
@@ -129,6 +155,7 @@
                     Carga horária: ${data.carga_horaria || '—'}
                 </div>`;
                 fileInput.value = '';
+                // Atualiza listas se as abas estiverem ativas
                 if (document.getElementById('lista-tab').classList.contains('active')) carregarLista();
                 if (document.getElementById('validar-tab').classList.contains('active')) carregarCertificadosParaValidar();
             } else {
@@ -141,6 +168,7 @@
         }
     });
 
+    // Validação de curso
     document.getElementById('validarBtn').addEventListener('click', async () => {
         const certId = document.getElementById('validar_certificado').value;
         const cursoEsperado = document.getElementById('curso_esperado').value;
@@ -177,7 +205,7 @@
         }
     });
 
-
+    // Inicializa listas
     carregarLista();
     carregarCertificadosParaValidar();
 </script>
